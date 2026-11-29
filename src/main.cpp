@@ -1,133 +1,78 @@
-#include "DynamicArray.h"
+#include "../include/DynamicArray.h"
 #include <iostream>
-#include <limits>
-#include <new>
-#include <stdexcept>
-
-int readInt(const char* prompt) {
-    int value;
-    while (true) {
-        std::cout << prompt;
-        if (std::cin >> value) {
-            return value;
-        }
-        std::cout << "Must be integer\n";
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    }
-}
-
-std::size_t readSize(const char* prompt) {
-    while (true) {
-        const int value = readInt(prompt);
-        if (value >= 0) {
-            return static_cast<std::size_t>(value);
-        }
-        std::cout << "Size can't be negative\n";
-    }
-}
-
-void fillArray(DynamicArray& array, const char* name) {
-    std::cout << "Input " << array.size() << " array element(s) " << name << " (from -100 to 100):\n";
-    for (std::size_t i = 0; i < array.size(); ++i) {
-        while (true) {
-            std::cout << name << '[' << i << "] = ";
-            const int value = readInt("");
-            try {
-                array.set(i, value);
-                break;
-            } catch (const std::invalid_argument& e) {
-                std::cout << "Value Error: " << e.what() << '\n';
-            }
-        }
-    }
-}
-
-void demonstrateOutOfRange(DynamicArray& array) {
-    std::cout << "\nChecking std::out_of_range:\n";
-    const std::size_t index = readSize("Enter index to read from ArrayTest: ");
-    try {
-        std::cout << "ArrayTest[" << index << "] = " << array.get(index) << '\n';
-    } catch (const std::out_of_range& e) {
-        std::cout << "Caught std::out_of_range: " << e.what() << '\n';
-    }
-}
-
-void demonstrateInvalidArgument(DynamicArray& array) {
-    std::cout << "\nChecking std::invalid_argument:\n";
-    const int value = readInt("Enter value for ArrayTest[0]: ");
-    try {
-        array.set(0, value);
-        std::cout << "Value read successfully.\n";
-    } catch (const std::invalid_argument& e) {
-        std::cout << "Caught std::invalid_argument: " << e.what() << '\n';
-    } catch (const std::out_of_range& e) {
-        std::cout << "Caught std::out_of_range: " << e.what() << '\n';
-    }
-}
-
-void demonstrateBadAlloc() {
-    std::cout << "\nChecking std::bad_alloc:\n";
-    try {
-        std::size_t size = readSize("Enter ArrayTest size: ");
-        DynamicArray test(size);
-        std::cout << "Array created, size: " << test.size() << '\n';
-    }
-    catch (const std::bad_alloc& e) {
-        std::cout << "Memory allocation error: " << e.what() << '\n';
-    }
-}
+#include <string>
+#include <typeinfo>
 
 int main() {
     try {
-        DynamicArray a(readSize("Input array A size: "));
-        fillArray(a, "A");
-        std::cout << "A = ";
-        a.print();
+        // Числовые массивы: демонстрация шаблона, set/get, append, сложения, вычитания, оператора вывода и евклидово расстояния
+        DynamicArray<int> a(3);
+        DynamicArray<int> b(3);
 
-        if (a.size() > 0) {
-            demonstrateOutOfRange(a);
-            demonstrateInvalidArgument(a);
+        a.set(0, 10);
+        a.set(1, 20);
+        a.set(2, 30);
 
-            const int value = readInt("Input an element to add (-100..100): ");
-            try {
-                a.append(value);
-                std::cout << "New A = ";
-                a.print();
-            } catch (const std::invalid_argument& e) {
-                std::cout << "Caught std::invalid_argument: " << e.what() << '\n';
-            } catch (const std::bad_alloc& e) {
-                std::cout << "Caught std::bad_alloc: " << e.what() << '\n';
-            }
-        } else {
-            std::cout << "A is empty.\n";
+        b.set(0, 1);
+        b.set(1, 2);
+        b.set(2, 3);
+
+        std::cout << "Integer array A: " << a << '\n';
+        std::cout << "Integer array B: " << b << '\n';
+        std::cout << "A[1] = " << a.get(1) << '\n';
+
+        const double distance = a.distance(b);
+        std::cout << "Euclidean distance: " << distance << "\n\n";
+
+        DynamicArray<int> sum(a);
+        sum.add(b);
+        std::cout << "A + B = " << sum << '\n';
+
+        DynamicArray<int> difference(a);
+        difference.subtract(b);
+        std::cout << "A - B = " << difference << '\n';
+
+        a.append(40);
+        std::cout << "A after append(40): " << a << "\n\n";
+
+        // Шаблонный класс со строками
+        DynamicArray<std::string> words(2);
+        words.set(0, "Hello");
+        words.set(1, "templates");
+
+        std::cout << "String array: " << words << '\n';
+
+        // Для типа distance выбрасывает std::bad_typeid
+        try {
+            DynamicArray<std::string> otherWords(2);
+            otherWords.set(0, "C++");
+            otherWords.set(1, "arrays");
+            std::cout << words.distance(otherWords) << '\n';
+        } catch (const std::bad_typeid& error) {
+            std::cout << "Distance is not available for non-numeric types: "
+                      << error.what() << '\n';
         }
 
-        DynamicArray copy(a);
-        std::cout << "Copy of A = ";
-        copy.print();
+        // Проверка диапазона целочисленных значений
+        try {
+            a.set(0, 150);
+        } catch (const std::invalid_argument& error) {
+            std::cout << "Invalid integer value: " << error.what() << '\n';
+        }
 
-        DynamicArray b(readSize("Enter array B size: "));
-        fillArray(b, "B");
-        std::cout << "B = ";
-        b.print();
+        // Проверка одинакового размера массивов
+        try {
+            DynamicArray<int> differentSize(2);
+            std::cout << a.distance(differentSize) << '\n';
+        } catch (const std::invalid_argument& error) {
+            std::cout << "Different array sizes: " << error.what() << '\n';
+        }
 
-        DynamicArray sum(a);
-        sum.add(b);
-        std::cout << "A + B = ";
-        sum.print();
-
-        DynamicArray difference(a);
-        difference.subtract(b);
-        std::cout << "A - B = ";
-        difference.print();
-
-        demonstrateBadAlloc();
-    } catch (const std::bad_alloc& e) {
-        std::cerr << "Memory allocation error (std::bad_alloc): " << e.what() << '\n';
+    } catch (const std::bad_alloc& error) {
+        std::cerr << "Memory allocation failed: " << error.what() << '\n';
         return 1;
-    } catch (const std::exception& e) {
-        std::cerr << "Unexpected exception: " << e.what() << '\n';
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << '\n';
         return 1;
     }
 
