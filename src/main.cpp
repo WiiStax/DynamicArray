@@ -5,68 +5,75 @@
 
 int main() {
     try {
-        // Числовые массивы: демонстрация шаблона, set/get, append, сложения, вычитания, оператора вывода и евклидово расстояния
+        //Оператор []
         DynamicArray<int> a(3);
+        a[0] = 10;
+        a[1] = 20;
+        a[2] = 30;
+
+        const DynamicArray<int>& constA = a;
+        std::cout << "a[1] via operator[]: " << constA[1] << '\n';
+
+        try {
+            a[0] = 250;
+        } catch (const std::invalid_argument& error) {
+            std::cout << "Range check on a[0] = 250: " << error.what() << '\n';
+        }
+
+        try {
+            std::cout << a[10] << '\n';
+        } catch (const std::out_of_range& error) {
+            std::cout << "Bounds check on a[10]: " << error.what() << '\n';
+        }
+
+        //Операторы == и !=
         DynamicArray<int> b(3);
+        b[0] = 10;
+        b[1] = 20;
+        b[2] = 30;
 
-        a.set(0, 10);
-        a.set(1, 20);
-        a.set(2, 30);
+        DynamicArray<int> c(3);
+        c[0] = 10;
+        c[1] = 25;
+        c[2] = 30;
 
-        b.set(0, 1);
-        b.set(1, 2);
-        b.set(2, 3);
+        std::cout << "a == b: " << (a == b) << ", a != b: " << (a != b) << '\n';
+        std::cout << "a == c: " << (a == c) << ", a != c: " << (a != c) << "\n\n";
 
-        std::cout << "Integer array A: " << a << '\n';
-        std::cout << "Integer array B: " << b << '\n';
-        std::cout << "A[1] = " << a.get(1) << '\n';
+        //Операторы += и -=
+        DynamicArray<int> shortArr(2);
+        shortArr[0] = 5;
+        shortArr[1] = 10;
 
-        const double distance = a.distance(b);
-        std::cout << "Euclidean distance: " << distance << "\n\n";
+        a += shortArr;
+        std::cout << "After a += shortArr: " << a << '\n';
 
-        DynamicArray<int> sum(a);
-        sum.add(b);
-        std::cout << "A + B = " << sum << '\n';
+        a -= shortArr;
+        std::cout << "After a -= shortArr: " << a << '\n';
 
-        DynamicArray<int> difference(a);
-        difference.subtract(b);
-        std::cout << "A - B = " << difference << '\n';
+        a += 5;
+        std::cout << "After a += 5 (scalar): " << a << '\n';
 
-        a.append(40);
-        std::cout << "A after append(40): " << a << "\n\n";
+        a -= 5;
+        std::cout << "After a -= 5 (scalar): " << a << "\n\n";
 
-        // Шаблонный класс со строками
+        //Итераторы begin()/end()
+        std::cout << "Range-based for (const auto&): ";
+        for (const auto& x : a) {
+            std::cout << x << ' ';
+        }
+        std::cout << '\n';
+
+        for (auto& x : a) {
+            x += 1;
+        }
+        std::cout << "After modifying via range-based for (auto& x : a): " << a << "\n\n";
+
+        //Проверка работы с std::string
         DynamicArray<std::string> words(2);
-        words.set(0, "Hello");
-        words.set(1, "templates");
-
+        words[0] = "Hello";
+        words[1] = "Part 4";
         std::cout << "String array: " << words << '\n';
-
-        // Для типа distance выбрасывает std::bad_typeid
-        try {
-            DynamicArray<std::string> otherWords(2);
-            otherWords.set(0, "C++");
-            otherWords.set(1, "arrays");
-            std::cout << words.distance(otherWords) << '\n';
-        } catch (const std::bad_typeid& error) {
-            std::cout << "Distance is not available for non-numeric types: "
-                      << error.what() << '\n';
-        }
-
-        // Проверка диапазона целочисленных значений
-        try {
-            a.set(0, 150);
-        } catch (const std::invalid_argument& error) {
-            std::cout << "Invalid integer value: " << error.what() << '\n';
-        }
-
-        // Проверка одинакового размера массивов
-        try {
-            DynamicArray<int> differentSize(2);
-            std::cout << a.distance(differentSize) << '\n';
-        } catch (const std::invalid_argument& error) {
-            std::cout << "Different array sizes: " << error.what() << '\n';
-        }
 
     } catch (const std::bad_alloc& error) {
         std::cerr << "Memory allocation failed: " << error.what() << '\n';
