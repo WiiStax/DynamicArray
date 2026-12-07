@@ -78,8 +78,8 @@ public:
         : data_(size == 0 ? nullptr : new T[size]{}), size_(size) {
     }
 
-    DynamicArray(const DynamicArray& other)
-        : data_(nullptr), size_(other.size_) {
+    // Такой же как в части 4
+    DynamicArray(const DynamicArray& other): data_(nullptr), size_(other.size_) {
         std::unique_ptr<T[]> newData(other.size_ == 0 ? nullptr : new T[other.size_]);
 
         for (std::size_t i = 0; i < size_; ++i) {
@@ -89,19 +89,43 @@ public:
     }
 
     DynamicArray& operator=(const DynamicArray& other) {
-        if (this != &other) {
-            std::unique_ptr<T[]> newData(
-                other.size_ == 0 ? nullptr : new T[other.size_]
-            );
-
-            for (std::size_t i = 0; i < other.size_; ++i) {
-                newData[i] = other.data_[i];
-            }
-
-            delete[] data_;
-            data_ = newData.release();
-            size_ = other.size_;
+        if (this == &other) {
+            return *this;
         }
+
+        std::unique_ptr<T[]> newData(
+            other.size_ == 0 ? nullptr : new T[other.size_]
+        );
+
+        for (std::size_t i = 0; i < other.size_; ++i) {
+            newData[i] = other.data_[i];
+        }
+
+        delete[] data_;
+        data_ = newData.release();
+        size_ = other.size_;
+        return *this;
+    }
+
+    // Move-конструктор добавлен
+    DynamicArray(DynamicArray&& other) noexcept
+        : data_(other.data_), size_(other.size_) {
+        other.data_ = nullptr;
+        other.size_ = 0;
+    }
+
+    // Move-оператор присваивания добавлен
+    DynamicArray& operator=(DynamicArray&& other) noexcept {
+        if (this == &other) {
+            return *this;
+        }
+
+        delete[] data_;
+        data_ = other.data_;
+        size_ = other.size_;
+
+        other.data_ = nullptr;
+        other.size_ = 0;
         return *this;
     }
 
@@ -111,6 +135,10 @@ public:
 
     std::size_t size() const noexcept {
         return size_;
+    }
+
+    const T* data() const noexcept {
+        return data_;
     }
 
     void set(std::size_t index, const T& value) {

@@ -1,79 +1,79 @@
 #include "../include/DynamicArray.h"
 #include <iostream>
-#include <string>
-#include <typeinfo>
+#include <utility>
+#include <vector>
+
+//Принимает массив по значению (вызывает copy или move конструктор)
+void consumeByValue(DynamicArray<int> arr, const char* label) {
+    std::cout << label << " -> inside function: " << arr << ", size = " << arr.size() << ", buffer address = " << static_cast<const void*>(arr.data()) << '\n';
+}
 
 int main() {
     try {
-        //Оператор []
-        DynamicArray<int> a(3);
-        a[0] = 10;
-        a[1] = 20;
-        a[2] = 30;
+        //Проверка копирующего operator=, цепочечного присваивания и самоприсваивания
+        DynamicArray<int> original(3);
+        original[0] = 10;
+        original[1] = 20;
+        original[2] = 30;
 
-        const DynamicArray<int>& constA = a;
-        std::cout << "a[1] via operator[]: " << constA[1] << '\n';
+        DynamicArray<int> copy1;
+        DynamicArray<int> copy2;
+        copy2 = copy1 = original; // цепочечное присваивание
 
-        try {
-            a[0] = 250;
-        } catch (const std::invalid_argument& error) {
-            std::cout << "Range check on a[0] = 250: " << error.what() << '\n';
-        }
+        //Самоприсваивание
+        DynamicArray<int>& selfRef = copy1;
+        copy1 = selfRef;
 
-        try {
-            std::cout << a[10] << '\n';
-        } catch (const std::out_of_range& error) {
-            std::cout << "Bounds check on a[10]: " << error.what() << '\n';
-        }
+        std::cout << "Original: " << original << ", buffer = " << static_cast<const void*>(original.data()) << '\n';
+        std::cout << "Copy1 (after chain & self-assign): " << copy1 << ", buffer = " << static_cast<const void*>(copy1.data()) << "\n\n";
 
-        //Операторы == и !=
-        DynamicArray<int> b(3);
-        b[0] = 10;
-        b[1] = 20;
-        b[2] = 30;
+        //Передача в функцию по значению: до и после move
+        std::cout << "=== Passing to function by value ===\n";
+        std::cout << "Before copy call: original = " << original << ", buffer = " << static_cast<const void*>(original.data()) << '\n';
+        consumeByValue(original, "Copy (without std::move)");
+        std::cout << "After copy call: original = " << original << ", size = " << original.size() << ", buffer = " << static_cast<const void*>(original.data()) << "\n\n";
 
-        DynamicArray<int> c(3);
-        c[0] = 10;
-        c[1] = 25;
-        c[2] = 30;
+        consumeByValue(std::move(original), "Move (with std::move)");
+        std::cout << "After move call: original = " << original << ", size = " << original.size() << ", buffer = " << static_cast<const void*>(original.data()) << "\n\n";
 
-        std::cout << "a == b: " << (a == b) << ", a != b: " << (a != b) << '\n';
-        std::cout << "a == c: " << (a == c) << ", a != c: " << (a != c) << "\n\n";
+        //Передача в vector: до и после move
+        std::cout << "=== Inserting into std::vector ===\n";
+        DynamicArray<int> item(3);
+        item[0] = 5;
+        item[1] = 15;
+        item[2] = 25;
 
-        //Операторы += и -=
-        DynamicArray<int> shortArr(2);
-        shortArr[0] = 5;
-        shortArr[1] = 10;
+        std::vector<DynamicArray<int>> storage;
+        storage.reserve(2);
 
-        a += shortArr;
-        std::cout << "After a += shortArr: " << a << '\n';
+        std::cout << "Item before push_back: " << item << ", buffer = " << static_cast<const void*>(item.data()) << '\n';
 
-        a -= shortArr;
-        std::cout << "After a -= shortArr: " << a << '\n';
+        //Без
+        storage.push_back(item);
+        std::cout << "After copy push_back: item = " << item << ", item buffer = " << static_cast<const void*>(item.data()) << ", vector[0] buffer = " << static_cast<const void*>(storage[0].data()) << '\n';
 
-        a += 5;
-        std::cout << "After a += 5 (scalar): " << a << '\n';
+        //С
+        storage.push_back(std::move(item));
+        std::cout << "After move push_back: item = " << item << ", size = " << item.size() << ", item buffer = " << static_cast<const void*>(item.data()) << ", vector[1] buffer = " << static_cast<const void*>(storage[1].data()) << "\n\n";
 
-        a -= 5;
-        std::cout << "After a -= 5 (scalar): " << a << "\n\n";
+        //Проверка move-оператора
+        DynamicArray<int> target(2);
+        target[0] = 1;
+        target[1] = 2;
 
-        //Итераторы begin()/end()
-        std::cout << "Range-based for (const auto&): ";
-        for (const auto& x : a) {
-            std::cout << x << ' ';
-        }
-        std::cout << '\n';
+        DynamicArray<int> source(3);
+        source[0] = 7;
+        source[1] = 8;
+        source[2] = 9;
 
-        for (auto& x : a) {
-            x += 1;
-        }
-        std::cout << "After modifying via range-based for (auto& x : a): " << a << "\n\n";
+        const void* sourceAddrBefore = source.data();
+        target = std::move(source);
 
-        //Проверка работы с std::string
-        DynamicArray<std::string> words(2);
-        words[0] = "Hello";
-        words[1] = "Part 4";
-        std::cout << "String array: " << words << '\n';
+        DynamicArray<int>& targetRef = target;
+        target = std::move(targetRef); //самоперемещение
+
+        std::cout << "After move assignment: target = " << target << ", buffer = " << static_cast<const void*>(target.data()) << " (was " << sourceAddrBefore << ")\n";
+        std::cout << "Moved-from source: source = " << source << ", size = " << source.size() << ", buffer = " << static_cast<const void*>(source.data()) << '\n';
 
     } catch (const std::bad_alloc& error) {
         std::cerr << "Memory allocation failed: " << error.what() << '\n';
